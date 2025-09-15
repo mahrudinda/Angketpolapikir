@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Angket Penilaian Diri</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .fade-in { animation: fadeIn 0.5s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .progress-bar { transition: width 0.3s ease; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">🧠 Pemetaan Profil Pola Pikir</h1>
+            <p class="text-gray-600">Silakan isi dengan jujur sesuai dengan kondisi Anda</p>
+        </div>
+
+        <!-- Name Input Section -->
+        <div id="nameSection" class="bg-white rounded-xl shadow-lg p-8 mb-8 fade-in">
+            <div class="text-center">
+                <div class="w-20 h-20 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <span class="text-3xl">👤</span>
+                </div>
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4">Selamat Datang!</h2>
+                <p class="text-gray-600 mb-6">Silakan masukkan nama Anda untuk memulai angket</p>
+                
+                <div class="max-w-md mx-auto">
+                    <input 
+                        type="text" 
+                        id="userName" 
+                        placeholder="Masukkan nama lengkap Anda..."
+                        class="w-full px-4 py-3 border-2 border-gray-200 rounded-lg focus:border-blue-500 focus:outline-none text-center text-lg"
+                    >
+                    <button 
+                        onclick="startSurvey()" 
+                        class="w-full mt-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition duration-200 transform hover:scale-105"
+                    >
+                        Mulai Angket 🚀
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Survey Section -->
+        <div id="surveySection" class="hidden">
+            <!-- Progress Bar -->
+            <div class="bg-white rounded-xl shadow-lg p-6 mb-6">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-sm font-medium text-gray-600">Progress</span>
+                    <span id="progressText" class="text-sm font-medium text-blue-600">0/20</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-3">
+                    <div id="progressBar" class="progress-bar bg-blue-600 h-3 rounded-full" style="width: 0%"></div>
+                </div>
+            </div>
+
+            <!-- Welcome Message -->
+            <div id="welcomeMessage" class="bg-white rounded-xl shadow-lg p-6 mb-6">
+                <div class="text-center">
+                    <h3 class="text-xl font-semibold text-gray-800 mb-2">Halo, <span id="displayName" class="text-blue-600"></span>! 👋</h3>
+                    <p class="text-gray-600">Berikut adalah 20 pertanyaan untuk Anda. Pilih jawaban yang paling sesuai dengan diri Anda.</p>
+                </div>
+            </div>
+
+            <!-- Questions Container -->
+            <div id="questionsContainer"></div>
+
+            <!-- Navigation Buttons -->
+            <div class="flex justify-between mt-8">
+                <button 
+                    id="prevBtn" 
+                    onclick="previousQuestion()" 
+                    class="bg-gray-500 hover:bg-gray-600 text-white font-semibold py-3 px-6 rounded-lg transition duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled
+                >
+                    ← Sebelumnya
+                </button>
+                <button 
+                    id="nextBtn" 
+                    onclick="nextQuestion()" 
+                    class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition duration-200 disabled:opacity-50 disabled:cursor-not-allowed"
+                    disabled
+                >
+                    Selanjutnya →
+                </button>
+                <button 
+                    id="submitBtn" 
+                    onclick="submitSurvey()" 
+                    class="hidden bg-green-600 hover:bg-green-700 text-white font-semibold py-3 px-6 rounded-lg transition duration-200"
+                >
+                    Selesai ✓
+                </button>
+            </div>
+        </div>
+
+        <!-- Results Section -->
+        <div id="resultsSection" class="hidden">
+            <div class="bg-white rounded-xl shadow-lg p-8 text-center fade-in">
+                <div class="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <span class="text-3xl">🎉</span>
+                </div>
+                <h2 class="text-3xl font-bold text-gray-800 mb-4">Terima Kasih!</h2>
+                <p class="text-gray-600 mb-6">Angket telah berhasil diselesaikan</p>
+                <div id="finalResults" class="bg-gray-50 rounded-lg p-6 mb-6"></div>
+                <button 
+                    onclick="resetSurvey()" 
+                    class="bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 px-6 rounded-lg transition duration-200"
+                >
+                    Isi Ulang Angket
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            { text: "Kemampuan Anda adalah sesuatu yang sangat mendasar yang tidak banyak dapat Anda ubah lagi.", scores: [0, 1, 2, 3] },
+            { text: "Tidak peduli seberapapun tingkat kemampuan Anda saat ini, Anda bisa mengubahnya walaupun sedikit.", scores: [3, 2, 1, 0] },
+            { text: "Anda akan selalu dapat mengubah kemampuan Anda", scores: [3, 2, 1, 0] },
+            { text: "Anda adalah seseorang yang unik, tidak banyak yang dapat dilakukan untuk mengubahnya.", scores: [0, 1, 2, 3] },
+            { text: "Anda akan selalu dapat mengubah diri Anda sendiri", scores: [3, 2, 1, 0] },
+            { text: "Kemampuan dalam bidang seni dan musik dapat dipelajari oleh siapapun", scores: [3, 2, 1, 0] },
+            { text: "Hanya sedikit orang yang benar-benar mahir dalam olahraga, Anda harus membawa bakat ini sejak lahir.", scores: [0, 1, 2, 3] },
+            { text: "Matematika lebih mudah dipelajari oleh pria atau seseorang yang berada dalam lingkungan yang menyukainya", scores: [0, 1, 2, 3] },
+            { text: "Makin keras Anda mengerjakan sesuatu makin mahir Anda dalam hal ini", scores: [3, 2, 1, 0] },
+            { text: "Tidak peduli tipe apapun Anda saat ini, Anda akan selalu dapat mengubahnya", scores: [3, 2, 1, 0] },
+            { text: "Mencoba sesuatu yang baru akan sangat menyulitkan Anda sehingga Anda ingin menghindarinya.", scores: [0, 1, 2, 3] },
+            { text: "Sebagian orang baik dan pintar, sebagian lagi tidak. Tidak banyak yang dapat berubah.", scores: [0, 1, 2, 3] },
+            { text: "Saya sangat menghargai kritik dan saran dari siapapun juga terkait dengan kinerja saya saat ini.", scores: [3, 2, 1, 0] },
+            { text: "Saya kurang senang bila ada kritik dan saran dari orang lain.", scores: [0, 1, 2, 3] },
+            { text: "Semua orang yang tanpa cacat-otak atau cacat-lahir memiliki kemampuan yang sama dalam belajar", scores: [3, 2, 1, 0] },
+            { text: "Anda bisa mempelajari sesuatu yang baru, tapi Anda tidak bisa mengubah kemampuan Anda", scores: [0, 1, 2, 3] },
+            { text: "Anda dapat melakukan sesuatu secara berbeda, tapi sebenarnya Anda tetap tidak dapat mengubah kemampuan Anda", scores: [0, 1, 2, 3] },
+            { text: "Semua orang pada dasarnya baik, tapi kadang-kadang membuat keputusan yang salah", scores: [3, 2, 1, 0] },
+            { text: "Alasan terpenting mengapa Anda melakukan pekerjaan Anda adalah keinginan untuk mempelajari sesuatu yang baru.", scores: [3, 2, 1, 0] },
+            { text: "Orang yang benar-benar cerdas, tidak perlu bekerja keras.", scores: [0, 1, 2, 3] }
+        ];
+
+        const options = ["Sangat Setuju", "Setuju", "Tidak Setuju", "Sangat Tidak Setuju"];
+        let currentQuestion = 0;
+        let answers = [];
+        let userName = "";
+
+        function startSurvey() {
+            const nameInput = document.getElementById('userName');
+            userName = nameInput.value.trim();
+            
+            if (!userName) {
+                alert('Silakan masukkan nama Anda terlebih dahulu!');
+                return;
+            }
+
+            document.getElementById('nameSection').classList.add('hidden');
+            document.getElementById('surveySection').classList.remove('hidden');
+            document.getElementById('displayName').textContent = userName;
+            
+            showQuestion(0);
+        }
+
+        function showQuestion(index) {
+            const container = document.getElementById('questionsContainer');
+            const question = questions[index];
+            
+            container.innerHTML = `
+                <div class="bg-white rounded-xl shadow-lg p-8 fade-in">
+                    <div class="mb-6">
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="bg-blue-100 text-blue-800 text-sm font-semibold px-3 py-1 rounded-full">
+                                Pertanyaan ${index + 1} dari 20
+                            </span>
+                        </div>
+                        <h3 class="text-xl font-semibold text-gray-800 leading-relaxed">
+                            ${question.text}
+                        </h3>
+                    </div>
+                    
+                    <div class="space-y-3">
+                        ${options.map((option, optionIndex) => `
+                            <label class="flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-blue-300 hover:bg-blue-50 transition duration-200">
+                                <input 
+                                    type="radio" 
+                                    name="question${index}" 
+                                    value="${optionIndex}"
+                                    class="w-5 h-5 text-blue-600 mr-4"
+                                    onchange="selectAnswer(${index}, ${optionIndex})"
+                                    ${answers[index] === optionIndex ? 'checked' : ''}
+                                >
+                                <span class="text-gray-700 font-medium">${option}</span>
+                                <span class="ml-auto bg-gray-100 text-gray-600 px-2 py-1 rounded text-sm">
+                                    Skor: ${question.scores[optionIndex]}
+                                </span>
+                            </label>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+
+            updateProgress();
+            updateNavigationButtons();
+        }
+
+        function selectAnswer(questionIndex, answerIndex) {
+            answers[questionIndex] = answerIndex;
+            updateNavigationButtons();
+        }
+
+        function updateProgress() {
+            const answered = answers.filter(a => a !== undefined).length;
+            const percentage = (answered / questions.length) * 100;
+            
+            document.getElementById('progressBar').style.width = percentage + '%';
+            document.getElementById('progressText').textContent = `${answered}/20`;
+        }
+
+        function updateNavigationButtons() {
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            const submitBtn = document.getElementById('submitBtn');
+            
+            prevBtn.disabled = currentQuestion === 0;
+            
+            const hasAnswer = answers[currentQuestion] !== undefined;
+            
+            if (currentQuestion === questions.length - 1) {
+                nextBtn.classList.add('hidden');
+                submitBtn.classList.remove('hidden');
+                submitBtn.disabled = !hasAnswer;
+            } else {
+                nextBtn.classList.remove('hidden');
+                submitBtn.classList.add('hidden');
+                nextBtn.disabled = !hasAnswer;
+            }
+        }
+
+        function nextQuestion() {
+            if (currentQuestion < questions.length - 1) {
+                currentQuestion++;
+                showQuestion(currentQuestion);
+            }
+        }
+
+        function previousQuestion() {
+            if (currentQuestion > 0) {
+                currentQuestion--;
+                showQuestion(currentQuestion);
+            }
+        }
+
+        function getProfileType(score) {
+            if (score >= 0 && score <= 20) {
+                return { type: "Fixed", color: "red", description: "Pola pikir tetap - cenderung percaya bahwa kemampuan adalah bawaan dan sulit diubah" };
+            } else if (score >= 21 && score <= 33) {
+                return { type: "Growth", color: "green", description: "Pola pikir berkembang - percaya bahwa kemampuan dapat ditingkatkan melalui usaha dan pembelajaran" };
+            } else if (score >= 34 && score <= 44) {
+                return { type: "Fixed–Growth", color: "orange", description: "Campuran pola pikir dengan kecenderungan tetap namun terbuka untuk berkembang" };
+            } else if (score >= 45 && score <= 60) {
+                return { type: "Growth–Fixed", color: "blue", description: "Campuran pola pikir dengan kecenderungan berkembang namun masih ada elemen tetap" };
+            }
+        }
+
+        function submitSurvey() {
+            let totalScore = 0;
+            
+            answers.forEach((answerIndex, questionIndex) => {
+                totalScore += questions[questionIndex].scores[answerIndex];
+            });
+
+            const profile = getProfileType(totalScore);
+            
+            // Kirim data ke Google Spreadsheet
+            sendResultsToSpreadsheet(totalScore, profile.type);
+
+            document.getElementById('surveySection').classList.add('hidden');
+            document.getElementById('resultsSection').classList.remove('hidden');
+            
+            const resultsDiv = document.getElementById('finalResults');
+            resultsDiv.innerHTML = `
+                <h3 class="text-xl font-semibold text-gray-800 mb-6">Hasil Pemetaan untuk ${userName}</h3>
+                
+                <div class="bg-${profile.color}-50 border-2 border-${profile.color}-200 rounded-xl p-6 mb-6">
+                    <div class="text-center">
+                        <div class="text-4xl font-bold text-${profile.color}-600 mb-2">${profile.type}</div>
+                        <div class="text-lg text-${profile.color}-700 mb-3">Profil Pola Pikir Anda</div>
+                        <p class="text-${profile.color}-600 text-sm leading-relaxed">${profile.description}</p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-center mb-6">
+                    <div class="bg-blue-100 rounded-lg p-4">
+                        <div class="text-2xl font-bold text-blue-600">${totalScore}</div>
+                        <div class="text-sm text-gray-600">Total Skor</div>
+                    </div>
+                    <div class="bg-green-100 rounded-lg p-4">
+                        <div class="text-2xl font-bold text-green-600">${answers.length}</div>
+                        <div class="text-sm text-gray-600">Pertanyaan Dijawab</div>
+                    </div>
+                    <div class="bg-purple-100 rounded-lg p-4">
+                        <div class="text-2xl font-bold text-purple-600">${Math.round((totalScore/60)*100)}%</div>
+                        <div class="text-sm text-gray-600">Persentase</div>
+                    </div>
+                </div>
+
+                <div class="bg-gray-50 rounded-lg p-4 text-sm text-gray-600">
+                    <h4 class="font-semibold mb-2">Kategori Pola Pikir:</h4>
+                    <div class="grid grid-cols-2 gap-2 text-xs">
+                        <div>• Fixed (0-20): Pola pikir tetap</div>
+                        <div>• Growth (21-33): Pola pikir berkembang</div>
+                        <div>• Fixed–Growth (34-44): Campuran cenderung tetap</div>
+                        <div>• Growth–Fixed (45-60): Campuran cenderung berkembang</div>
+                    </div>
+                </div>
+
+                <div class="mt-4 p-3 bg-blue-50 rounded-lg text-sm text-blue-700">
+                    📊 Data sedang disimpan ke Google Spreadsheet...
+                </div>
+            `;
+        }
+
+        function sendResultsToSpreadsheet(totalScore, profileType) {
+            const resultData = {
+                nama: userName,
+                tanggal: new Date().toLocaleDateString('id-ID'),
+                waktu: new Date().toLocaleTimeString('id-ID'),
+                totalSkor: totalScore,
+                profilPolaPikir: profileType,
+                jawaban1: options[answers[0]] || '',
+                jawaban2: options[answers[1]] || '',
+                jawaban3: options[answers[2]] || '',
+                jawaban4: options[answers[3]] || '',
+                jawaban5: options[answers[4]] || '',
+                jawaban6: options[answers[5]] || '',
+                jawaban7: options[answers[6]] || '',
+                jawaban8: options[answers[7]] || '',
+                jawaban9: options[answers[8]] || '',
+                jawaban10: options[answers[9]] || '',
+                jawaban11: options[answers[10]] || '',
+                jawaban12: options[answers[11]] || '',
+                jawaban13: options[answers[12]] || '',
+                jawaban14: options[answers[13]] || '',
+                jawaban15: options[answers[14]] || '',
+                jawaban16: options[answers[15]] || '',
+                jawaban17: options[answers[16]] || '',
+                jawaban18: options[answers[17]] || '',
+                jawaban19: options[answers[18]] || '',
+                jawaban20: options[answers[19]] || ''
+            };
+            
+            // ⚠️ PENTING: GANTI URL DI BAWAH INI DENGAN URL WEB APP ANDA
+            // Cara mencari: Tekan Ctrl+F (Windows) atau Cmd+F (Mac), ketik: YOUR_SCRIPT_ID
+            const scriptURL = 'https://script.google.com/macros/s/AKfycbxGZ6DNUupImZ_iTSXtysjncRUigSpnlgr61tXwX7ib0hU87_iQm7nW5qYL7qYbALAzOQ/exec';
+            
+            // Kirim data ke Google Spreadsheet
+            fetch(scriptURL, {
+                method: 'POST',
+                mode: 'no-cors',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(resultData)
+            })
+            .then(response => {
+                console.log('Data berhasil dikirim ke spreadsheet');
+                showSuccessMessage();
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                showErrorMessage();
+            });
+        }
+
+        function showSuccessMessage() {
+            const successDiv = document.createElement('div');
+            successDiv.className = 'fixed top-4 right-4 bg-green-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+            successDiv.innerHTML = '✅ Data berhasil disimpan ke spreadsheet!';
+            document.body.appendChild(successDiv);
+            
+            setTimeout(() => {
+                successDiv.remove();
+            }, 3000);
+        }
+
+        function showErrorMessage() {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'fixed top-4 right-4 bg-red-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+            errorDiv.innerHTML = '⚠️ Gagal menyimpan data. Silakan coba lagi.';
+            document.body.appendChild(errorDiv);
+            
+            setTimeout(() => {
+                errorDiv.remove();
+            }, 3000);
+        }
+
+        function resetSurvey() {
+            currentQuestion = 0;
+            answers = [];
+            userName = "";
+            
+            document.getElementById('resultsSection').classList.add('hidden');
+            document.getElementById('nameSection').classList.remove('hidden');
+            document.getElementById('userName').value = '';
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97f5ea1cc5474dce',t:'MTc1NzkxNjEzOS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
